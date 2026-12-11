@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ViralCut2 — turn long videos into short clips for TikTok</title>
+  <meta name="description" content="ViralCut2 is a desktop app that finds highlights in long videos, cuts vertical clips, adds subtitles, and publishes to TikTok through the official Content Posting API.">
+  <link rel="icon" type="image/png" href="icon-1024.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050507;
+      --panel: #0e0e13;
+      --panel-2: #14141b;
+      --line: #26262e;
+      --text: #f4f3f7;
+      --muted: #a5a2b3;
+      --pink: #d946ef;
+      --pink-soft: #f0abfc;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 500px at 50% -180px, rgba(217,70,239,.20), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    a { color: var(--pink-soft); }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5,5,7,.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .wrap { display: flex; align-items: center; gap: 22px; min-height: 64px; }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); font-weight: 750; letter-spacing: -.02em; }
+    .mark {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--bg);
+      display: grid; place-items: center; border: 1px solid var(--line); flex: 0 0 auto;
+    }
+    .mark::before {
+      content: ""; width: 0; height: 0;
+      border-top: 9px solid transparent;
+      border-bottom: 9px solid transparent;
+      border-left: 14px solid var(--pink);
+      margin-left: 3px;
+    }
+    nav { display: flex; align-items: center; gap: 17px; margin-left: auto; flex-wrap: wrap; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
+    nav a:hover { color: var(--text); }
+    .nav-cta { color: #160018 !important; background: var(--pink); padding: 7px 12px; border-radius: 8px; font-weight: 650; }
+    .hero { padding: 72px 0 48px; }
+    .eyebrow { color: var(--pink-soft); font-size: 13px; font-weight: 700; letter-spacing: .10em; text-transform: uppercase; margin-bottom: 16px; }
+    h1 { font-size: clamp(42px, 7vw, 78px); line-height: .98; letter-spacing: -.055em; margin: 0 0 22px; max-width: 900px; }
+    h1 span { color: var(--pink); }
+    .lead { font-size: clamp(18px, 2.2vw, 22px); color: var(--muted); max-width: 680px; margin: 0 0 30px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .button {
+      display: inline-block; padding: 12px 19px; border-radius: 10px;
+      background: var(--pink); color: #160018; font-weight: 700; text-decoration: none;
+      border: 1px solid var(--pink);
+    }
+    .button.secondary { background: transparent; color: var(--text); border-color: var(--line); }
+    .micro { color: var(--muted); font-size: 13px; margin-top: 14px; }
+    .mock {
+      margin-top: 44px; border: 1px solid var(--line); border-radius: 18px;
+      background: linear-gradient(180deg, #121218, #0a0a0e);
+      box-shadow: 0 30px 90px rgba(0,0,0,.5);
+      overflow: hidden;
+    }
+    .mock-bar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 13px; border-bottom: 1px solid var(--line); background: #0b0b10; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3a45; }
+    .dot:nth-child(1) { background: #ef4444; } .dot:nth-child(2) { background: #f59e0b; } .dot:nth-child(3) { background: #22c55e; }
+    .mock-title { color: #77748a; font-size: 11px; margin-left: 6px; }
+    .mock-body { display: grid; grid-template-columns: 190px 1fr 220px; min-height: 360px; }
+    .mock-side { border-right: 1px solid var(--line); padding: 16px; background: #0c0c11; }
+    .mock-side.right { border-right: 0; border-left: 1px solid var(--line); }
+    .label { color: #6f6c80; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 9px; }
+    .mock-row { height: 27px; border-radius: 6px; background: #16161e; margin-bottom: 7px; }
+    .mock-row.active { background: linear-gradient(90deg, rgba(217,70,239,.30), rgba(217,70,239,.10)); border: 1px solid rgba(217,70,239,.35); }
+    .mock-main { padding: 18px; }
+    .mock-headline { font-size: 15px; font-weight: 650; margin-bottom: 4px; }
+    .mock-sub { color: #7c798f; font-size: 11px; margin-bottom: 16px; }
+    .source-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; gap: 10px; align-items: center; margin-bottom: 15px; background: #101017; }
+    .source-thumb { width: 54px; height: 36px; border-radius: 6px; background: linear-gradient(135deg, #2a1130, #171720); flex: 0 0 auto; }
+    .source-lines { flex: 1; }
+    .line { height: 7px; border-radius: 99px; background: #242430; margin: 6px 0; }
+    .line.short { width: 58%; }
+    .clips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .clip { border: 1px solid var(--line); border-radius: 9px; padding: 8px; background: #101017; }
+    .clip-art { aspect-ratio: 9/13; border-radius: 6px; background: linear-gradient(160deg, #331438, #171720 60%); margin-bottom: 8px; position: relative; overflow: hidden; }
+    .clip-art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 38%; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+    .clip-art::before { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 14px solid rgba(240,171,252,.9); }
+    .clip-meta { display: flex; justify-content: space-between; color: #7c798f; font-size: 10px; }
+    .pill { display: inline-block; padding: 3px 7px; border-radius: 99px; font-size: 10px; border: 1px solid var(--line); color: #a5a2b3; }
+    .pill.green { color: #a7f3d0; border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+    .pill.pink { color: #f5d0fe; border-color: rgba(217,70,239,.35); background: rgba(217,70,239,.08); }
+    .mock-button { margin-top: 14px; border-radius: 8px; background: #1a1a23; border: 1px solid var(--line); padding: 10px; text-align: center; color: #d9d7e2; font-size: 12px; }
+    .mock-button.primary { background: linear-gradient(180deg, #e45af5, #c026d3); border-color: #e879f9; color: #1a001d; font-weight: 700; }
+    .tick { color: var(--green); font-size: 11px; margin-bottom: 8px; }
+    section { padding: 58px 0; }
+    .section-head { max-width: 720px; margin-bottom: 28px; }
+    .kicker { color: var(--pink-soft); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 10px; }
+    h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.08; letter-spacing: -.035em; margin: 0 0 12px; }
+    .section-head p { color: var(--muted); margin: 0; font-size: 17px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; background: linear-gradient(180deg, #101017, #0b0b10); }
+    .card h3 { font-size: 17px; margin: 0 0 7px; letter-spacing: -.01em; }
+    .card p { color: var(--muted); margin: 0; font-size: 14px; }
+    .card .icon { width: 30px; height: 30px; border-radius: 8px; background: rgba(217,70,239,.10); border: 1px solid rgba(217,70,239,.25); display: grid; place-items: center; color: var(--pink-soft); font-size: 14px; margin-bottom: 14px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
+    .step { border-top: 1px solid var(--line); padding-top: 18px; }
+    .step::before { counter-increment: step; content: "0" counter(step); color: var(--pink); font-weight: 750; font-size: 13px; letter-spacing: .08em; }
+    .step h3 { font-size: 18px; margin: 8px 0 6px; }
+    .step p { color: var(--muted); margin: 0; font-size: 14px; }
+    .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 30px; align-items: start; }
+    .checklist { list-style: none; padding: 0; margin: 18px 0 0; }
+    .checklist li { position: relative; padding-left: 26px; margin: 10px 0; color: var(--muted); }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--green); font-weight: 750; }
+    .mode-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; background: #0d0d12; margin-bottom: 12px; }
+    .mode-card h3 { margin: 0 0 5px; font-size: 16px; }
+    .mode-card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .mode-card code, .inline-code { background: #191922; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: #e9e7f0; font-size: 12px; }
+    .download { border: 1px solid rgba(217,70,239,.28); border-radius: 20px; padding: 30px; background: linear-gradient(120deg, rgba(217,70,239,.10), rgba(14,14,19,.6) 60%); display: flex; gap: 22px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .download h2 { font-size: 30px; margin-bottom: 6px; }
+    .download p { color: var(--muted); margin: 0; }
+    .faq { display: grid; gap: 10px; }
+    details { border: 1px solid var(--line); border-radius: 12px; background: #0c0c11; padding: 0 16px; }
+    summary { cursor: pointer; padding: 16px 0; font-weight: 650; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--pink-soft); font-weight: 400; }
+    details[open] summary::after { content: "−"; }
+    details p { color: var(--muted); margin: -4px 0 16px; max-width: 850px; }
+    footer { border-top: 1px solid var(--line); padding: 30px 0 48px; color: var(--muted); font-size: 14px; }
+    .foot { display: flex; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
+    .foot-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .foot-links a { color: var(--muted); text-decoration: none; }
+    .foot-links a:hover { color: var(--text); }
+    .disclaimer { margin-top: 18px; max-width: 780px; font-size: 12px; color: #716e80; }
+    @media (max-width: 900px) {
+      .mock-body { grid-template-columns: 150px 1fr; }
+      .mock-side.right { display: none; }
+      .grid, .steps { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(100% - 28px, 1120px); }
+      nav { gap: 12px; }
+      nav a:not(.nav-cta) { display: none; }
+      .hero { padding-top: 48px; }
+      .mock-body { grid-template-columns: 1fr; }
+      .mock-side { display: none; }
+      .clips { grid-template-columns: repeat(3, 1fr); }
+      .grid, .steps { grid-template-columns: 1fr; }
+      .download { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="ViralCut2 home"><span class="mark" aria-hidden="true"></span>ViralCut2</a>
+    <nav aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#tiktok">TikTok</a>
+      <a href="#faq">FAQ</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a class="nav-cta" href="#download">Download</a>
+    </nav>
+  </div>
+</div>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Windows desktop app</div>
+      <h1>Long videos.<br><span>Short clips.</span></h1>
+      <p class="lead">
+        ViralCut2 finds the strongest moments in long videos, cuts them into vertical clips,
+        adds subtitles, and publishes the result to TikTok through the official Content Posting API.
+      </p>
+      <div class="actions">
+        <a class="button" href="#download">Download ViralCut2</a>
+        <a class="button secondary" href="https://github.com/vanwild11/ViralCut2">View on GitHub</a>
+      </div>
+      <p class="micro">Files are processed locally. No cloud upload. TikTok publishing is optional.</p>
+
+      <div class="mock" aria-label="ViralCut2 interface preview">
+        <div class="mock-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-title">ViralCut2 — interface preview</span></div>
+        <div class="mock-body">
+          <aside class="mock-side">
+            <div class="label">Project</div>
+            <div class="mock-row active"></div>
+            <div class="mock-row"></div>
+            <div class="mock-row"></div>
+            <div class="mock-row"></div>
+            <div class="label" style="margin-top:20px">Source</div>
+            <div class="mock-row"></div>
+            <div class="mock-row"></div>
+          </aside>
+          <div class="mock-main">
+            <div class="mock-headline">Highlight detection</div>
+            <div class="mock-sub">Analyze speech, emotion, and pacing. Pick the moments worth posting.</div>
+            <div class="source-card">
+              <div class="source-thumb"></div>
+              <div class="source-lines"><div class="line"></div><div class="line short"></div></div>
+              <span class="pill">1080p</span>
+            </div>
+            <div class="clips">
+              <div class="clip"><div class="clip-art"></div><div class="clip-meta"><span>00:42</span><span>9:16</span></div></div>
+              <div class="clip"><div class="clip-art"></div><div class="clip-meta"><span>00:58</span><span>9:16</span></div></div>
+              <div class="clip"><div class="clip-art"></div><div class="clip-meta"><span>01:12</span><span>9:16</span></div></div>
+            </div>
+            <div class="mock-button">Find highlights</div>
+          </div>
+          <aside class="mock-side right">
+            <div class="label">Export</div>
+            <div class="tick">✓ Subtitles ready</div>
+            <div class="tick">✓ 1080 × 1920</div>
+            <div class="tick">✓ Loudness normalized</div>
+            <div class="label" style="margin-top:18px">TikTok</div>
+            <span class="pill green">Account connected</span>
+            <div style="height:8px"></div>
+            <span class="pill pink">Upload as draft</span>
+            <div class="mock-button primary">Publish to TikTok</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">What it does</div>
+        <h2>From raw footage to ready-to-post clips.</h2>
+        <p>One desktop workflow for finding highlights, reframing, subtitles, and publishing.</p>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="icon">✦</div><h3>Smart highlight search</h3><p>Whisper-based speech analysis, emotion cues, and pacing help surface moments that can stand alone.</p></div>
+        <div class="card"><div class="icon">✂</div><h3>Clean, non-overlapping cuts</h3><p>Clips are built from distinct source ranges, so the same moment does not repeat across a batch.</p></div>
+        <div class="card"><div class="icon">T</div><h3>Automatic subtitles</h3><p>Word-level timings, readable line breaks, duplicate removal, and styling that stays out of the way.</p></div>
+        <div class="card"><div class="icon">▯</div><h3>Vertical reframing</h3><p>9:16, 4:5, 1:1, and more. Clean crop, blurred background, split screen, or picture-in-picture.</p></div>
+        <div class="card"><div class="icon">◉</div><h3>Satisfying generators</h3><p>Rings, orbits, spirals, waves, balls, sand, and maze scenes for background loops and shorts.</p></div>
+        <div class="card"><div class="icon">↗</div><h3>TikTok publishing</h3><p>Connect your own account, review the clip, and send it to TikTok drafts or publish directly when approved.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">How it works</div>
+        <h2>Three steps, one batch.</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Add a video</h3><p>Choose a local file or paste a supported video URL. ViralCut2 reads it locally with FFmpeg.</p></div>
+        <div class="step"><h3>Pick the highlights</h3><p>Search by speech, set clip length and count, then preview each moment in the editor.</p></div>
+        <div class="step"><h3>Export and publish</h3><p>Render the batch, add captions, and send finished clips to TikTok in one pass.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tiktok">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <div class="kicker">TikTok integration</div>
+          <h2>Official API. Your account. Your choice.</h2>
+          <p class="lead" style="font-size:17px">
+            ViralCut2 uses TikTok Login Kit and the Content Posting API. You approve access on TikTok's
+            own OAuth screen, and the app never asks for your TikTok password.
+          </p>
+          <ul class="checklist">
+            <li>Requests <span class="inline-code">user.info.basic</span> and <span class="inline-code">video.upload</span> for draft uploads.</li>
+            <li>Requests <span class="inline-code">video.publish</span> only when direct publishing is enabled.</li>
+            <li>Sends video and caption directly to TikTok at your direction.</li>
+            <li>Stores tokens locally; on Windows the token file is protected with DPAPI.</li>
+            <li>Lets you disconnect at any time in the app or in TikTok settings.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="mode-card">
+            <h3>Upload to inbox <span class="pill green">works before audit</span></h3>
+            <p>Finished clips appear in TikTok as drafts. You open TikTok, review the video, and publish it yourself.</p>
+          </div>
+          <div class="mode-card">
+            <h3>Direct Post <span class="pill">after TikTok approval</span></h3>
+            <p>Clips publish straight to your profile with the privacy level you choose. Direct Post requires the <span class="inline-code">video.publish</span> scope and an approved app.</p>
+          </div>
+          <div class="mode-card">
+            <h3>No silent failures</h3>
+            <p>If TikTok is not connected or a scope is missing, the app explains what is wrong instead of quietly skipping the upload.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="download">
+        <div>
+          <h2>Ready to cut?</h2>
+          <p>Download the latest ViralCut2 release for Windows or macOS.</p>
+        </div>
+        <a class="button" href="https://github.com/vanwild11/ViralCut2/releases/latest">Open releases</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">FAQ</div>
+        <h2>Common questions.</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Does ViralCut2 upload my files to its own servers?</summary><p>No. Video analysis, cutting, subtitles, and export run on your computer. When you publish, the selected clip and caption go directly to TikTok's API. ViralCut2 does not operate a server that receives your videos or TikTok tokens.</p></details>
+        <details><summary>Can it post to TikTok automatically after export?</summary><p>Yes, if you enable automatic publishing and connect TikTok. The app waits for the batch to finish and sends the clips using the mode you selected. If the account is not connected or a permission is missing, it shows a clear reason instead of failing silently.</p></details>
+        <details><summary>Do I need TikTok approval for Direct Post?</summary><p>Yes. Uploading to the TikTok inbox works with the <span class="inline-code">video.upload</span> scope. Publishing directly to a profile requires the <span class="inline-code">video.publish</span> scope and TikTok's approval for your app. Without that approval, the app falls back to drafts.</p></details>
+        <details><summary>Where are my TikTok tokens stored?</summary><p>In the app's local data folder. On Windows the token file is encrypted with Windows DPAPI. You can remove it by disconnecting TikTok in the app or deleting the app's local data.</p></details>
+        <details><summary>Which platforms are supported?</summary><p>The TikTok integration is available in the Windows 10/11 desktop app. It uses a loopback redirect URI, so the app handles the OAuth callback locally without a public server. The project also publishes macOS builds for the editing workflow.</p></details>
+        <details><summary>Is ViralCut2 affiliated with TikTok?</summary><p>No. ViralCut2 is an independent desktop application. TikTok is a trademark of its respective owner.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>ViralCut2</a>
+        <div style="margin-top:8px">Desktop clips for TikTok, Reels, and Shorts.</div>
+      </div>
+      <div class="foot-links">
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="https://github.com/vanwild11/ViralCut2">GitHub</a>
+        <a href="mailto:info@yelowvpn.ru">info@yelowvpn.ru</a>
+      </div>
+    </div>
+    <div class="disclaimer">ViralCut2 is an independent desktop application and is not affiliated with, endorsed by, or sponsored by TikTok. TikTok is a trademark of its respective owner.</div>
+  </div>
+</footer>
+</body>
+</html>
